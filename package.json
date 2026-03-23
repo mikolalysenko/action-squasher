@@ -1,5 +1,5 @@
 {
-  "name": "flat-action",
+  "name": "action-squasher",
   "version": "0.1.0",
   "description": "Vendor GitHub Actions dependencies locally and flatten workflows",
   "type": "module",
