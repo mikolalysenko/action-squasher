@@ -1,0 +1,13 @@
+name: My Composite Action
+description: A sample composite action
+inputs:
+  token:
+    description: GitHub token
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+    - uses: ./local-helper
+    - run: echo "hello"
+      shell: bash

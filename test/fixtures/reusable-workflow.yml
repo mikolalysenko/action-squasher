@@ -1,0 +1,17 @@
+name: Deploy
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    uses: my-org/shared-workflows/.github/workflows/deploy.yml@main
+    with:
+      environment: production
+    secrets: inherit
+
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ${{ matrix.action }}
+      - uses: docker://alpine:3.18
