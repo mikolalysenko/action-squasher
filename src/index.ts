@@ -10,12 +10,13 @@ export { parseUses, formatUses } from './parse-uses.js'
 export { findUsesNodes } from './yaml-utils.js'
 export { readWorkflows } from './workflow-reader.js'
 export type { FlatActionOptions, ActionRef, RemoteActionRef, ReusableWorkflowRef } from './types.js'
+export { DEFAULT_EXCLUDE } from './types.js'
 
 /**
  * Main entry point for flat-action.
  */
 export async function flatAction(options: FlatActionOptions): Promise<void> {
-  const { repoPath, dryRun, maxDepth, clean, githubToken } = options
+  const { repoPath, dryRun, maxDepth, clean, githubToken, exclude } = options
 
   if (clean) {
     log.info('Cleaning vendored actions and restoring originals...')
@@ -32,7 +33,7 @@ export async function flatAction(options: FlatActionOptions): Promise<void> {
   }
 
   // Step 2 & 3: Resolve dependency tree (BFS) — also vendors each action
-  const resolved = await resolveDependencies(workflows, repoPath, githubToken, maxDepth, dryRun)
+  const resolved = await resolveDependencies(workflows, repoPath, githubToken, maxDepth, dryRun, exclude)
   if (resolved.size === 0) {
     log.info('No remote actions found. Nothing to vendor.')
     return

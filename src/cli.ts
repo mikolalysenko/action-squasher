@@ -1,6 +1,7 @@
 import { Command } from 'commander'
 import { resolve } from 'node:path'
 import type { FlatActionOptions } from './types.js'
+import { DEFAULT_EXCLUDE } from './types.js'
 import { flatAction } from './index.js'
 import { setLogLevel } from './logger.js'
 
@@ -16,9 +17,17 @@ export function createCli(): Command {
     .option('-v, --verbose', 'Debug logging', false)
     .option('--max-depth <n>', 'Max recursion depth', '10')
     .option('--clean', 'Restore originals, remove vendored actions', false)
-    .action(async (repoPath: string, opts: { dryRun: boolean; verbose: boolean; maxDepth: string; clean: boolean }) => {
+    .option('--exclude <actions...>', 'Actions to exclude from vendoring (owner/repo)', DEFAULT_EXCLUDE)
+    .option('--no-default-excludes', 'Do not exclude actions/checkout by default')
+    .action(async (repoPath: string, opts: { dryRun: boolean; verbose: boolean; maxDepth: string; clean: boolean; exclude: string[]; defaultExcludes: boolean }) => {
       if (opts.verbose) {
         setLogLevel('debug')
+      }
+
+      // Merge user-provided excludes with defaults
+      let exclude = opts.exclude ?? []
+      if (opts.defaultExcludes !== false) {
+        exclude = [...new Set([...DEFAULT_EXCLUDE, ...exclude])]
       }
 
       const options: FlatActionOptions = {
@@ -28,6 +37,7 @@ export function createCli(): Command {
         maxDepth: parseInt(opts.maxDepth, 10),
         clean: opts.clean,
         githubToken: process.env.GITHUB_TOKEN ?? null,
+        exclude,
       }
 
       await flatAction(options)

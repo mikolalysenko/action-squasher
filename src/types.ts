@@ -113,4 +113,10 @@ export interface FlatActionOptions {
   maxDepth: number
   clean: boolean
   githubToken: string | null
+  /** Actions to exclude from vendoring (e.g. `['actions/checkout']`).
+   *  Matched as `owner/repo` prefix.  Defaults to `['actions/checkout']`. */
+  exclude: string[]
 }
+
+/** Default actions that must not be vendored (bootstrap actions). */
+export const DEFAULT_EXCLUDE = ['actions/checkout']

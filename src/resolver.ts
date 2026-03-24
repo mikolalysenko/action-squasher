@@ -26,21 +26,37 @@ export interface ResolvedAction {
  * Starting from the uses: refs in workflows, downloads each action,
  * reads its action.yml, and if composite, adds nested refs to the queue.
  */
+/** Check whether a ref matches any of the exclude patterns (owner/repo prefix). */
+function isExcluded(ref: RemoteActionRef | ReusableWorkflowRef, exclude: string[]): boolean {
+  const ownerRepo = `${ref.owner}/${ref.repo}`
+  return exclude.some((pattern) => ownerRepo === pattern || ownerRepo.startsWith(pattern + '/'))
+}
+
 export async function resolveDependencies(
   workflows: WorkflowFile[],
   repoPath: string,
   githubToken: string | null,
   maxDepth: number,
   dryRun: boolean,
+  exclude: string[] = [],
 ): Promise<Map<string, ResolvedAction>> {
   const resolved = new Map<string, ResolvedAction>()
   const visited = new Set<string>()
 
   // Collect initial remote refs from all workflows
+  const excludedSet = new Set<string>()
   let queue: (RemoteActionRef | ReusableWorkflowRef)[] = []
   for (const wf of workflows) {
     for (const ref of wf.refs) {
       if (ref.type === 'remote' || ref.type === 'reusable-workflow') {
+        if (isExcluded(ref, exclude)) {
+          const ownerRepo = `${ref.owner}/${ref.repo}`
+          if (!excludedSet.has(ownerRepo)) {
+            excludedSet.add(ownerRepo)
+            log.info(`Excluding ${ownerRepo} (matches exclude list)`)
+          }
+          continue
+        }
         const key = actionRefKey(ref)
         if (!visited.has(key)) {
           visited.add(key)
@@ -96,6 +112,7 @@ export async function resolveDependencies(
         if (manifest?.type === 'composite') {
           for (const nestedRef of manifest.nestedRefs) {
             if (nestedRef.type === 'remote' || nestedRef.type === 'reusable-workflow') {
+              if (isExcluded(nestedRef, exclude)) continue
               const nestedKey = actionRefKey(nestedRef)
               if (!visited.has(nestedKey)) {
                 visited.add(nestedKey)
